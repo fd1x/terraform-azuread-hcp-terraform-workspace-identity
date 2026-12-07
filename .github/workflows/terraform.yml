@@ -1,0 +1,55 @@
+---
+
+# Managed by fd1x/infrastructure-github.
+# Manual edits will be overwritten on the next `terraform apply`.
+
+name: Terraform
+
+on:
+  push:
+    branches: [main]
+    # The intersection of what each job here skips: a push one job ignores
+    # still runs the others. See AGENTS.md (One lint caller per repository).
+    paths-ignore:
+      - '.github/CODEOWNERS'
+      - '.gitattributes'
+      - '.gitignore'
+      - 'LICENSE'
+  # No branch filter: it would cover every job, and checkov has always run on
+  # pull requests into any branch.
+  pull_request:
+  # A run that fails at workflow load has no jobs and cannot be re-run, so
+  # without this the only way to retry after such a failure is a new push.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each check is "<job name> / <reusable job name>", and the first three are required
+# checks; renaming a `name:` blocks every merge until the rulesets follow.
+jobs:
+  superlinter:
+    name: superlinter
+    # Super-Linter posts commit statuses and a PR summary comment, and 403s
+    # without these; the summary goes through the Issues API, hence
+    # issues:write. Granted on this job only, so the others stay read-only.
+    permissions:
+      checks: write
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    uses: fd1x/.github/.github/workflows/terraform-superlinter.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+
+  checkov:
+    name: checkov
+    uses: fd1x/.github/.github/workflows/checkov.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+
+  terraform-docs:
+    name: terraform-docs
+    uses: fd1x/.github/.github/workflows/terraform-docs.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+
+  # Not a required check: only the modules in terraform_test_repos render it.
+  test:
+    name: test
+    uses: fd1x/.github/.github/workflows/terraform-test.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
