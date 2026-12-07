@@ -66,8 +66,7 @@ Granting a Microsoft Graph application permission needs `AppRoleAssignment.ReadW
 
 ```hcl
 module "workspace_identity" {
-  source  = "fd1x/hcp-terraform-workspace-identity/azuread"
-  version = "~> 3.0"
+  source = "git::https://github.com/fd1x/terraform-azuread-hcp-terraform-workspace-identity.git?ref=v3.0.3"
 
   azure_subscription_id = var.azure_subscription_id
   azure_tenant_id       = var.azure_tenant_id
