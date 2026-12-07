@@ -1,0 +1,9 @@
+*.tfplan
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.checkov.yml
+.terraform.lock.hcl
+.terraform/
+plan.json
+secrets.op.env
