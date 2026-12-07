@@ -1,0 +1,13 @@
+---
+
+# see https://taskfile.dev/docs/reference/schema#version
+version: '3'
+
+# The ../tooling include exists only in the FD1x workspace and is optional; without it, run
+# `terraform test` directly.
+# see https://taskfile.dev/docs/reference/schema#includes
+includes:
+  terraform-module:
+    taskfile: ../tooling/taskfiles/profiles/terraform-module.yml
+    flatten: true
+    optional: true
