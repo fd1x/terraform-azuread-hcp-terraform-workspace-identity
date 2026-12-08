@@ -39,17 +39,17 @@ jobs:
       issues: write
       pull-requests: write
       statuses: write
-    uses: fd1x/.github/.github/workflows/terraform-superlinter.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+    uses: fd1x/.github/.github/workflows/terraform-superlinter.yml@71ae8cf860c4e959884736b210304249f310e167  # v20261208-1
 
   checkov:
     name: checkov
-    uses: fd1x/.github/.github/workflows/checkov.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+    uses: fd1x/.github/.github/workflows/checkov.yml@71ae8cf860c4e959884736b210304249f310e167  # v20261208-1
 
   terraform-docs:
     name: terraform-docs
-    uses: fd1x/.github/.github/workflows/terraform-docs.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+    uses: fd1x/.github/.github/workflows/terraform-docs.yml@71ae8cf860c4e959884736b210304249f310e167  # v20261208-1
 
   # Not a required check: only the modules in terraform_test_repos render it.
   test:
     name: test
-    uses: fd1x/.github/.github/workflows/terraform-test.yml@bffa193baa2872d71ddad4418b84d1262c5eff5d  # v20261206-8
+    uses: fd1x/.github/.github/workflows/terraform-test.yml@71ae8cf860c4e959884736b210304249f310e167  # v20261208-1
