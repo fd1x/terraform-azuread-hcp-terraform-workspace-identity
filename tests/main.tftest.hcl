@@ -40,7 +40,7 @@ variables {
   azure_subscription_id = "33333333-3333-3333-3333-333333333333"
   azure_tenant_id       = "44444444-4444-4444-4444-444444444444"
   display_name_prefix   = "hcp-terraform-example"
-  name                  = "terp"
+  name                  = "example"
   owners                = ["55555555-5555-5555-5555-555555555555"]
   tfe_organization_name = "example"
   tfe_project_name      = "auxiliary"
@@ -56,17 +56,17 @@ run "minimal_workspace" {
   }
 
   assert {
-    condition     = azuread_application.main.display_name == "hcp-terraform-example-terp"
+    condition     = azuread_application.main.display_name == "hcp-terraform-example-example"
     error_message = "The application is named <prefix>-<name>."
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.main["example-plan"].subject == "organization:example:project:auxiliary:workspace:terp:run_phase:plan"
+    condition     = azuread_application_federated_identity_credential.main["example-plan"].subject == "organization:example:project:auxiliary:workspace:example:run_phase:plan"
     error_message = "The plan credential subject must match HCP Terraform's token claim."
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.main["example-apply"].display_name == "hcp-terraform-example-terp-example-apply"
+    condition     = azuread_application_federated_identity_credential.main["example-apply"].display_name == "hcp-terraform-example-example-example-apply"
     error_message = "Credential names are <prefix>-<workspace>-<organization>-<phase>."
   }
 
@@ -104,7 +104,7 @@ run "two_organizations_while_renaming" {
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.main["renamed-apply"].subject == "organization:renamed:project:auxiliary:workspace:terp:run_phase:apply"
+    condition     = azuread_application_federated_identity_credential.main["renamed-apply"].subject == "organization:renamed:project:auxiliary:workspace:example:run_phase:apply"
     error_message = "The new organization's subject names it."
   }
 
