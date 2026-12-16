@@ -1,66 +1,47 @@
 # terraform-azuread-hcp-terraform-workspace-identity
 
-The Entra application an HCP Terraform workspace authenticates to Azure as, with exactly the grants that workspace needs.
+> The Entra application an HCP Terraform workspace authenticates to Azure as, with exactly the grants that workspace needs.
 
-One module instance per workspace: an application is a permission boundary, and a grant made for one workspace is held by every workspace sharing its application.
+## Table of Contents
 
-Each instance creates:
+<!-- TOC -->
+- [terraform-azuread-hcp-terraform-workspace-identity](#terraform-azuread-hcp-terraform-workspace-identity)
+  - [Table of Contents](#table-of-contents)
+  - [Requirements](#requirements)
+    - [Development requirements](#development-requirements)
+  - [Usage](#usage)
+    - [Upgrading from v1](#upgrading-from-v1)
+    - [Renaming the organization](#renaming-the-organization)
+    - [Inputs](#inputs)
+    - [Outputs](#outputs)
+  - [Notes](#notes)
+    - [Why the resource group is created here](#why-the-resource-group-is-created-here)
+    - [Delegated role assignments](#delegated-role-assignments)
+    - [Credential names are permanent](#credential-names-are-permanent)
+    - [Graph consent](#graph-consent)
+    - [Testing](#testing)
+  - [Author Information](#author-information)
+  - [License](#license)
+<!-- TOC -->
 
-- the application and its service principal, named `<display_name_prefix>-<name>`;
-- two federated credentials per trusted organization, one per run phase, whose subjects pin the organization, project and workspace;
-- admin consent for each Microsoft Graph application permission in `graph_app_roles`;
-- optionally, a resource group for the workspace, with roles on it and a `CanNotDelete` lock;
-- subscription `Reader` (on by default), extra role assignments, and conditioned role-assignment rights;
-- the workspace's `azure-dynamic-credentials-<workspace>` variable set, attached to it, unless `create_variable_set` is false.
+## Requirements
 
-## Why the resource group is created here
+- Terraform `v1.16.0` or [newer](https://developer.hashicorp.com/terraform/install), below `v2.0.0`.
+- Azure AD provider `v3.10.0` or [newer](https://registry.terraform.io/providers/hashicorp/azuread/latest), below `v4.0.0`.
+- Azure provider `v5.13.0` or [newer](https://registry.terraform.io/providers/hashicorp/azurerm/latest), below `v6.0.0`.
+- TFE provider `v0.83.0` or [newer](https://registry.terraform.io/providers/hashicorp/tfe/latest), below `v1.0.0`.
+- An applier holding `AppRoleAssignment.ReadWrite.All` or Global Administrator, when `graph_app_roles` is set; see [Graph consent](#graph-consent).
 
-`Microsoft.Resources/resourceGroups/write` for a new group exists only at subscription scope. A workspace that creates its own group needs subscription `Contributor`; one whose group is created here needs `Contributor` on that group alone.
+### Development requirements
 
-## Delegated role assignments
-
-`Contributor` cannot create role assignments, yet workspaces routinely need one: `AcrPull` for a Container App's identity, a data-plane role for an operator.
-
-`role_assignment_delegations` grants Role Based Access Control Administrator at a scope, with an ABAC condition that allows role-assignment writes and deletes only for the named roles and, optionally, the named principals. The module looks the role names up and builds the condition.
-
-ABAC reads the proposed assignment off `@Request` on write and the existing one off `@Resource` on delete. Swapped, the condition silently never matches, which is why the module writes it rather than each caller.
-
-Set `role` to `User Access Administrator` only when the workspace also needs `Microsoft.Authorization/locks/*`; the condition still restricts the role assignments it can make.
-
-## Credential names are permanent
-
-A change to `tfe_workspace_name` (or `tfe_project_name`) updates the credentials' subjects in place. Runs fail OIDC while the workspace's name and the subjects differ, so apply right after renaming or moving the workspace.
-New credentials are named `<prefix>-<workspace>-<organization>-<phase>`; the module ignores later changes to a credential's name, so ones created under v1 keep their `<prefix>-<workspace>-<phase>` names.
-
-## Upgrading from v1
-
-v2 keys the credentials by `<organization>-<phase>` instead of `<phase>`. Every existing module instance needs both of its credentials moved in the calling configuration before the first v2 plan; an instance left out has its credentials destroyed and created again, and fails OIDC in between:
-
-```hcl
-moved {
-  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["plan"]
-  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-plan"]
-}
-
-moved {
-  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["apply"]
-  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-apply"]
-}
-```
-
-A plan that shows any credential to destroy or create, other than the new organization's, is missing a move.
-
-## Renaming the organization
-
-A run token's subject names the organization, so renaming it breaks every workspace's sign-in unless a credential for the new name already exists. Entra allows one credential per issuer and subject, so the pairs are added and removed, never replaced:
-
-1. Set `tfe_credential_organizations` to the old and the new name and apply: one new pair per workspace.
-2. Rename the organization in HCP Terraform; runs now present the new name and match the new pair.
-3. Set `tfe_organization_name` to the new name and drop the old one from `tfe_credential_organizations` (or set it back to null) and apply: the old pair is destroyed, nothing is replaced.
-
-## Graph consent
-
-Granting a Microsoft Graph application permission needs `AppRoleAssignment.ReadWrite.All` or a Global Administrator. An applier with only *Cloud Application Administrator* cannot create `azuread_app_role_assignment.microsoft_graph`.
+- Task `v3.55.0` or [newer](https://taskfile.dev/docs/installation).
+- Terraform `v1.16.0` or [newer](https://developer.hashicorp.com/terraform/install), for `task test`.
+- TFLint `v0.66.0` or [newer](https://github.com/terraform-linters/tflint), for `task lint`.
+- Go `v1.27.0` or [newer](https://go.dev/dl/), for `task lint`.
+- markdownlint-cli `v0.50.1` or [newer](https://github.com/igorshubovych/markdownlint-cli), for `task lint`.
+- yamllint `v1.38.0` or [newer](https://github.com/adrienverge/yamllint), for `task lint`.
+- terraform-docs `v0.25.1` or [newer](https://terraform-docs.io/user-guide/installation/), for `task terraform-docs`.
+- Podman `v6.2.1` or [newer](https://podman.io/docs/installation), for `task checkov`.
 
 ## Usage
 
@@ -91,9 +72,31 @@ module "workspace_identity" {
 }
 ```
 
-## Testing
+### Upgrading from v1
 
-`tests/main.tftest.hcl` runs against mocked providers, so it needs no credentials: `terraform test`, or `task terraform command=test` through the Taskfile.
+v2 keys the credentials by `<organization>-<phase>` instead of `<phase>`. Every existing module instance needs both of its credentials moved in the calling configuration before the first v2 plan; an instance left out has its credentials destroyed and created again, and fails OIDC in between:
+
+```hcl
+moved {
+  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["plan"]
+  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-plan"]
+}
+
+moved {
+  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["apply"]
+  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-apply"]
+}
+```
+
+A plan that shows any credential to destroy or create, other than the new organization's, is missing a move.
+
+### Renaming the organization
+
+A run token's subject names the organization, so renaming it breaks every workspace's sign-in unless a credential for the new name already exists. Entra allows one credential per issuer and subject, so the pairs are added and removed, never replaced:
+
+1. Set `tfe_credential_organizations` to the old and the new name and apply: one new pair per workspace.
+2. Rename the organization in HCP Terraform; runs now present the new name and match the new pair.
+3. Set `tfe_organization_name` to the new name and drop the old one from `tfe_credential_organizations` (or set it back to null) and apply: the old pair is destroyed, nothing is replaced.
 
 <!-- BEGIN_TF_DOCS -->
 ### Inputs
@@ -130,3 +133,57 @@ module "workspace_identity" {
 | service_principal_object_id | Object ID of the service principal: the principal every role assignment for the workspace names. |
 | tfe_variable_set_id | ID of the dynamic-credential variable set attached to the workspace, or null when create_variable_set is false. |
 <!-- END_TF_DOCS -->
+
+## Notes
+
+One module instance per workspace: an application is a permission boundary, and a grant made for one workspace is held by every workspace sharing its application.
+
+Each instance creates:
+
+- the application and its service principal, named `<display_name_prefix>-<name>`;
+- two federated credentials per trusted organization, one per run phase, whose subjects pin the organization, project and workspace;
+- admin consent for each Microsoft Graph application permission in `graph_app_roles`;
+- optionally, a resource group for the workspace, with roles on it and a `CanNotDelete` lock;
+- subscription `Reader` (on by default), extra role assignments, and conditioned role-assignment rights;
+- the workspace's `azure-dynamic-credentials-<workspace>` variable set, attached to it, unless `create_variable_set` is false.
+
+### Why the resource group is created here
+
+`Microsoft.Resources/resourceGroups/write` for a new group exists only at subscription scope. A workspace that creates its own group needs subscription `Contributor`; one whose group is created here needs `Contributor` on that group alone.
+
+### Delegated role assignments
+
+`Contributor` cannot create role assignments, yet workspaces routinely need one: `AcrPull` for a Container App's identity, a data-plane role for an operator.
+
+`role_assignment_delegations` grants Role Based Access Control Administrator at a scope, with an ABAC condition that allows role-assignment writes and deletes only for the named roles and, optionally, the named principals. The module looks the role names up and builds the condition.
+
+ABAC reads the proposed assignment off `@Request` on write and the existing one off `@Resource` on delete. Swapped, the condition silently never matches, which is why the module writes it rather than each caller.
+
+Set `role` to `User Access Administrator` only when the workspace also needs `Microsoft.Authorization/locks/*`; the condition still restricts the role assignments it can make.
+
+### Credential names are permanent
+
+A change to `tfe_workspace_name` (or `tfe_project_name`) updates the credentials' subjects in place. Runs fail OIDC while the workspace's name and the subjects differ, so apply right after renaming or moving the workspace.
+New credentials are named `<prefix>-<workspace>-<organization>-<phase>`; the module ignores later changes to a credential's name, so ones created under v1 keep their `<prefix>-<workspace>-<phase>` names.
+
+### Graph consent
+
+Granting a Microsoft Graph application permission needs `AppRoleAssignment.ReadWrite.All` or a Global Administrator. An applier with only *Cloud Application Administrator* cannot create `azuread_app_role_assignment.microsoft_graph`.
+
+### Testing
+
+`tests/main.tftest.hcl` runs against mocked providers, so it needs no credentials: `terraform test`, or `task terraform command=test` through the Taskfile.
+
+## Author Information
+
+This module is maintained by the contributors listed on [GitHub](https://github.com/fd1x/terraform-azuread-hcp-terraform-workspace-identity/graphs/contributors).
+
+## License
+
+Licensed under the Apache License, Version 2.0 (the "License").
+
+You may obtain a copy of the License at [apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0).
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an *"AS IS"* basis, without WARRANTIES or conditions of any kind, either express or implied.
+
+See the License for the specific language governing permissions and limitations under the License.
