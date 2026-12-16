@@ -52,21 +52,21 @@ module "workspace_identity" {
   azure_subscription_id = var.azure_subscription_id
   azure_tenant_id       = var.azure_tenant_id
   display_name_prefix   = "hcp-terraform"
-  name                  = "terp"
+  name                  = "example"
   owners                = [data.azuread_client_config.current.object_id]
   tfe_organization_name = "example"
   tfe_project_name      = "auxiliary"
-  tfe_workspace_id      = data.tfe_workspace.terp.id
+  tfe_workspace_id      = data.tfe_workspace.example.id
 
   role_assignments = {
-    contributor = { role_definition_name = "Contributor", scope = local.terp_resource_group_id }
+    contributor = { role_definition_name = "Contributor", scope = local.example_resource_group_id }
   }
 
   role_assignment_delegations = {
     operator = {
       principal_ids         = [local.operator_object_id]
       role_definition_names = ["Cognitive Services User"]
-      scope                 = local.terp_resource_group_id
+      scope                 = local.example_resource_group_id
     }
   }
 }
@@ -78,13 +78,13 @@ v2 keys the credentials by `<organization>-<phase>` instead of `<phase>`. Every 
 
 ```hcl
 moved {
-  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["plan"]
-  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-plan"]
+  from = module.workspace_identity["example"].azuread_application_federated_identity_credential.main["plan"]
+  to   = module.workspace_identity["example"].azuread_application_federated_identity_credential.main["example-plan"]
 }
 
 moved {
-  from = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["apply"]
-  to   = module.workspace_identity["terp"].azuread_application_federated_identity_credential.main["example-apply"]
+  from = module.workspace_identity["example"].azuread_application_federated_identity_credential.main["apply"]
+  to   = module.workspace_identity["example"].azuread_application_federated_identity_credential.main["example-apply"]
 }
 ```
 
