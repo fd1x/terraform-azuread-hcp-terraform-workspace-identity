@@ -40,6 +40,7 @@
 - Go `v1.27.0` or [newer](https://go.dev/dl/), for `task lint`.
 - markdownlint-cli `v0.50.1` or [newer](https://github.com/igorshubovych/markdownlint-cli), for `task lint`.
 - yamllint `v1.38.0` or [newer](https://github.com/adrienverge/yamllint), for `task lint`.
+- Vale `v3.32.0` or [newer](https://vale.sh/docs/install), for `task lint`.
 - terraform-docs `v0.25.1` or [newer](https://terraform-docs.io/user-guide/installation/), for `task terraform-docs`.
 - Podman `v6.2.1` or [newer](https://podman.io/docs/installation), for `task checkov`.
 - `tooling` checked out beside this repository, which provides every `task` above.
