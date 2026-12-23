@@ -11,20 +11,3 @@ includes:
     taskfile: ../tooling/taskfiles/profiles/terraform-module.yml
     flatten: true
     optional: true
-    excludes: [lint]
-  prose:
-    taskfile: ../tooling/taskfiles/prose.yml
-    flatten: true
-    optional: true
-
-tasks:
-  lint:
-    desc: Run every linter CI runs (the terraform.yml set, plus Vale)
-    dir: '{{.ROOT_DIR}}'
-    cmds:
-      - task: lint-tflint
-      - task: lint-see-links
-      - task: lint-markdown
-      - task: lint-yaml
-      - task: lint-shell
-      - task: lint-prose
